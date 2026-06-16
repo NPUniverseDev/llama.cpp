@@ -25,11 +25,34 @@ endif()
 
 function(detect_host_compiler)
     if (CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
-        find_program(HOST_C_COMPILER NAMES cl gcc clang NO_CMAKE_FIND_ROOT_PATH)
-        find_program(HOST_CXX_COMPILER NAMES cl g++ clang++ NO_CMAKE_FIND_ROOT_PATH)
+        find_program(HOST_C_COMPILER NAMES cl gcc clang
+            HINTS "C:/msys64/mingw64/bin" "C:/Program Files/LLVM/bin" "C:/Strawberry/c/bin"
+            NO_CMAKE_FIND_ROOT_PATH
+        )
+        if (HOST_C_COMPILER MATCHES ".*[Aa]ndroid.*" OR HOST_C_COMPILER MATCHES ".*[Nn][Dd][Kk].*")
+            unset(HOST_C_COMPILER CACHE)
+            find_program(HOST_C_COMPILER NAMES cl.exe
+                PATHS "C:/Windows/System32"
+                NO_DEFAULT_PATH
+            )
+        endif()
+        find_program(HOST_CXX_COMPILER NAMES cl g++ clang++
+            HINTS "C:/msys64/mingw64/bin" "C:/Program Files/LLVM/bin" "C:/Strawberry/c/bin"
+            NO_CMAKE_FIND_ROOT_PATH
+        )
+        if (HOST_CXX_COMPILER MATCHES ".*[Aa]ndroid.*" OR HOST_CXX_COMPILER MATCHES ".*[Nn][Dd][Kk].*")
+            unset(HOST_CXX_COMPILER CACHE)
+            find_program(HOST_CXX_COMPILER NAMES cl.exe
+                PATHS "C:/Windows/System32"
+                NO_DEFAULT_PATH
+            )
+        endif()
     else()
         find_program(HOST_C_COMPILER NAMES gcc clang NO_CMAKE_FIND_ROOT_PATH)
         find_program(HOST_CXX_COMPILER NAMES g++ clang++ NO_CMAKE_FIND_ROOT_PATH)
+    endif()
+    if (NOT HOST_C_COMPILER OR NOT HOST_CXX_COMPILER)
+        message(WARNING "Host compiler not found or pointing to NDK. Shader generation might fail.")
     endif()
     set(HOST_C_COMPILER "${HOST_C_COMPILER}" PARENT_SCOPE)
     set(HOST_CXX_COMPILER "${HOST_CXX_COMPILER}" PARENT_SCOPE)
