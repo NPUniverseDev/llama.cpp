@@ -42,6 +42,12 @@ jobs:
           # Resolve intentional conflict: remove upstream workflows, keep only fork-specific
           git rm -f .github/workflows/*.yml 2>/dev/null || true
           git checkout HEAD -- .github/workflows/daily-sync.yml .github/workflows/custom-release.yml 2>/dev/null || true
+          # .gitattributes add/add conflict: keep both fork and upstream lines
+          if git ls-files -u -- .gitattributes | grep -q .; then
+            grep -v -E '^(<<<<<<<|=======|>>>>>>>)' .gitattributes > /tmp/gitattributes
+            mv /tmp/gitattributes .gitattributes
+            git add .gitattributes
+          fi
           # Guard: abort if merged upstream code calls subprocess_* functions missing in the fork header
           git grep -oh "subprocess_[a-z_]*(" -- 'tools/*.cpp' 'common/subproc*.cpp' 'tests/test-jinja.cpp' ':!vendor' | sort -u > "/tmp/calls.txt"
           git grep -oh "subprocess_[a-z_]*(" -- 'vendor/sheredom/subprocess.h' | sort -u > "/tmp/decl.txt"
