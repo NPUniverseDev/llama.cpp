@@ -4,7 +4,7 @@ on:
   push:
     tags:
       - 'v*'
-      - 'daily-*'
+      - 'weekly-*'
       - 'manual-*'
   workflow_dispatch:
     inputs:

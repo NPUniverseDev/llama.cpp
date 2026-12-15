@@ -1,4 +1,4 @@
-name: Daily Sync & Release
+name: Daily Sync & Weekly Release
 
 on:
   schedule:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: 'Force recreate today tag (re-run release)'
+        description: 'Force recreate this week tag (re-run release)'
         required: false
         type: boolean
         default: false
@@ -45,6 +45,8 @@ jobs:
           # Guard: abort if merged upstream code calls subprocess_* functions missing in the fork header
           git grep -oh "subprocess_[a-z_]*(" -- 'tools/*.cpp' 'common/subproc*.cpp' 'tests/test-jinja.cpp' ':!vendor' | sort -u > "/tmp/calls.txt"
           git grep -oh "subprocess_[a-z_]*(" -- 'vendor/sheredom/subprocess.h' | sort -u > "/tmp/decl.txt"
+          # server-tools.cpp defines its own subprocess_* helpers locally (static/struct), not vendor API
+          git grep -ohE "(struct|class|static)[[:space:]][^;]*subprocess_[a-z_]+" -- 'tools/*.cpp' 'common/subproc*.cpp' 'tests/test-jinja.cpp' ':!vendor' | grep -oh "subprocess_[a-z_]*" | sed 's/$/(/' | sort -u >> "/tmp/decl.txt" || true
           if comm -23 "/tmp/calls.txt" "/tmp/decl.txt" | grep -v subprocess_handle | grep -q .; then
             echo "MISSING subprocess API provided by merged upstream code:"
             comm -23 "/tmp/calls.txt" "/tmp/decl.txt" | grep -v subprocess_handle
@@ -67,11 +69,14 @@ jobs:
           git rebase -Xours master || git rebase --abort
           git push origin npu-check --force-with-lease
 
-      - name: Create daily tag
+      - name: Create weekly tag
         id: tag
         run: |
-          TAG_NAME="daily-$(date +'%Y-%m-%d')"
-          if [ "${{ inputs.force }}" = "true" ]; then
+          TAG_NAME="weekly-$(date +'%Y-%m-%d')"
+          # releases are weekly: only tag on Mondays, unless forced via workflow_dispatch
+          if [ "${{ inputs.force }}" != "true" ] && [ "$(date +%u)" != "1" ]; then
+            echo "Not Monday ($(date +'%Y-%m-%d %a')), skipping weekly tag"
+          elif [ "${{ inputs.force }}" = "true" ]; then
             echo "Force recreating tag $TAG_NAME"
             git checkout master
             git tag -f "$TAG_NAME"
