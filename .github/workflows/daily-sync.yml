@@ -47,6 +47,7 @@ jobs:
           git grep -oh "subprocess_[a-z_]*(" -- 'vendor/sheredom/subprocess.h' | sort -u > "/tmp/decl.txt"
           # server-tools.cpp defines its own subprocess_* helpers locally (static/struct), not vendor API
           git grep -ohE "(struct|class|static)[[:space:]][^;]*subprocess_[a-z_]+" -- 'tools/*.cpp' 'common/subproc*.cpp' 'tests/test-jinja.cpp' ':!vendor' | grep -oh "subprocess_[a-z_]*" | sed 's/$/(/' | sort -u >> "/tmp/decl.txt" || true
+          sort -u "/tmp/decl.txt" -o "/tmp/decl.txt"
           if comm -23 "/tmp/calls.txt" "/tmp/decl.txt" | grep -v subprocess_handle | grep -q .; then
             echo "MISSING subprocess API provided by merged upstream code:"
             comm -23 "/tmp/calls.txt" "/tmp/decl.txt" | grep -v subprocess_handle
